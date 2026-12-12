@@ -22,7 +22,7 @@ Type=Application
 Name=RK Studio
 Comment=Royal Kludge RK-S98RGB Steuerung (RGB, TFT-Display, Uhrzeit)
 Exec=$BIN_DIR/rk-studio
-Icon=rk-studio
+Icon=$ICON_DIR/rk-studio.svg
 Terminal=false
 Categories=Utility;HardwareSettings;
 Keywords=keyboard;rgb;royal kludge;rks98;tft;
@@ -30,6 +30,9 @@ EOF
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$APP_DIR" 2>/dev/null || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 fi
 
 echo "RK Studio wurde installiert:"
