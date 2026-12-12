@@ -2,8 +2,8 @@
 Type=Application
 Name=RK Studio
 Comment=Royal Kludge RK-S98RGB Steuerung (RGB, TFT-Display, Uhrzeit)
-Exec=/home/elgringo/Projekte/RKS98RGB/target/release/rk-studio
-Icon=/home/elgringo/Projekte/RKS98RGB/rk-studio.svg
+Exec=rk-studio
+Icon=rk-studio
 Terminal=false
 Categories=Utility;HardwareSettings;
 Keywords=keyboard;rgb;royal kludge;rks98;tft;
