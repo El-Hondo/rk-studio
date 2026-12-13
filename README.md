@@ -9,7 +9,7 @@ A native, 100% pure-Rust Linux desktop application (`eframe`/`egui`) and CLI for
 
 > **Language note:** The GUI is currently in **German** (an English UI switch is on the roadmap).
 
-![RK Studio — Blade Runner (1982) Per-Key Profile](assets/screenshot.png)
+![RK Studio — Blade Runner (1982) Per-Key Profile](assets/rk-studio.png)
 
 ---
 
