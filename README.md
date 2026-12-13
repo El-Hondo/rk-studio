@@ -1,4 +1,4 @@
-# RK Studio — Linux-Steuerung für Royal Kludge RK-S98RGB ISO (`258a:01bf`)
+# RK Studio — Linux-Steuerung für Royal Kludge RK S98
 
 Inoffizielle, native Rust-Desktop-Anwendung (`eframe`/`egui`) ohne C-HID-Bibliotheken (reines Linux `hidraw` via `ioctl`).
 Ersetzt die Royal-Kludge-Windows-Software unter Linux für das verkabelte 520-Byte-Report-`0x09`-Protokoll.
@@ -7,10 +7,17 @@ Ersetzt die Royal-Kludge-Windows-Software unter Linux für das verkabelte 520-By
 
 ## Funktionen
 
-- **Beleuchtung & Modi:** Alle 18 Hardware-Modi, Helligkeit `0–20` (`0%–100%`), Tempo `1–5`, alle 8 Hardware-Paletten, eigene RGB-Farben (inkl. Hex-Eingabe) sowie Profil-Wechsel (`Profil 1–3`) mit Readback-Verifikation.
-- **Einzel-Tasten-Farben:** Interaktive RK-S98RGB-ISO-Tastaturansicht zum Bemalen einzelner Tasten (Command `0x06`, 378 Bytes planar RGB) inkl. **Blade Runner (1982)**-, Gaming- und Regenbogen-Vorlagen.
+- **Beleuchtung & Modi:** Alle 18 Hardware-Modi, Helligkeit `0–20` (`0%–100%`), Tempo `1–5`, alle 8 Hardware-Paletten sowie eigene RGB-Farben (inkl. Hex-Eingabe) mit Readback-Verifikation.
+- **Einzel-Tasten-Farben & Profile:** Interaktive Tastaturansicht zum Bemalen einzelner Tasten (Command `0x06`, 378 Bytes planar RGB) mit gespeicherten 1-Klick-Profilen (inkl. **Blade Runner (1982)**, Gaming & Regenbogen) zum direkten Laden, Speichern und Löschen.
 - **TFT-Display (320 × 172):** Lädt PNG, JPG, BMP, WebP und animierte GIFs (bis 60 Frames), inkl. Drag & Drop, Ausfüllen/Einpassen, Zoom & Pan, RGB565-Vorschau, Frame-Geschwindigkeit und abbrechbarem Fortschrittsbalken (`0x0D`/`0x0C` mit ACK-Steuerung).
 - **Uhrzeit & Lautstärke:** Synchronisiert lokale Systemzeit (inkl. Datum & Wochentag) und aktuelle Linux-Lautstärke (`wpctl`/`pactl`) auf den Tastatur-Bildschirm (Command `0x0B`), manuell oder automatisch (beim Start, 1× täglich & bei Lautstärkeänderung).
+
+## Kompatibilität
+
+- **Live getestet:** **RK S98-DE** (deutsche ISO-QWERTZ-Variante, USB `258a:01bf`).
+- **Weitere RK-S98-Revisionen (alt & neu):** Das Tool prüft automatisch den USB-HID-Report-Deskriptor (`VID 0x258A`, Feature-Report `0x09` mit 519 Payload-Bytes) und erkennt daher grundsätzlich auch andere verkabelte RK-S98-Varianten (z. B. `0174`, `01AF`, `0224` usw.). Bei abweichenden Firmware-Revisionen sind Feedback und Tests jederzeit willkommen.
+- **Verbindung:** Nur **USB-Kabel** (kein 2,4-GHz-Dongle / Bluetooth).
+- **Layout & Sprache aktuell:** Visuelle Tastaturvorschau im **ISO-Layout** (Tastenbeschriftung DE/EN umschaltbar), Oberflächentexte aktuell auf Deutsch.
 
 ## Bauen & Installieren
 
@@ -68,3 +75,9 @@ rm -rf ~/.config/rk-studio
 sudo rm -f /etc/udev/rules.d/99-rk-s98.rules && sudo udevadm control --reload-rules
 ```
 Anschließend kann einfach der Projektordner selbst gelöscht werden.
+
+## Nächste Schritte / To-Do
+
+- [ ] Umschaltbares **ISO / US-ANSI**-Tastaturlayout in der Vorschau
+- [ ] **Englische Oberfläche (EN/DE)** umschaltbar
+- [ ] Weitere Community-Tests auf neueren/älteren RK-S98-Revisionen (z. B. `0174`, `01AF`, `0224`)

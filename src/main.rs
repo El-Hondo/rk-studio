@@ -38,7 +38,7 @@ fn main() {
 fn run_gui() -> Result<(), String> {
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("RK Studio — Royal Kludge RK-S98RGB")
+            .with_title("RK Studio — Royal Kludge RK S98")
             .with_inner_size([1040.0, 760.0])
             .with_min_inner_size([780.0, 580.0])
             .with_drag_and_drop(true),
@@ -82,7 +82,7 @@ fn run_cli(args: &[String]) -> Result<(), String> {
 
 fn print_help() {
     println!(
-        "RK Studio — Linux-Steuerung für Royal Kludge RK-S98RGB ISO (258a:01bf)\n\n\
+        "RK Studio — Linux-Steuerung für Royal Kludge RK S98\n\n\
          Verwendung:\n\
            rk-studio                                    Startet die grafische Oberfläche (Standard)\n\
            rk-studio info                               Zeigt erkannte Tastatur, Firmware & aktuelles Profil\n\

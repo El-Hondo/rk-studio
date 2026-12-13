@@ -2,7 +2,7 @@
 name = "rk-studio"
 version = "0.1.0"
 edition = "2021"
-description = "Native Linux control app for Royal Kludge RK-S98RGB ISO (258a:01bf): RGB modes, colors, per-key lighting, clock/volume sync, and 320x172 TFT display upload"
+description = "Native Linux control app for Royal Kludge RK S98 keyboards: RGB modes, colors, per-key lighting, clock/volume sync, and 320x172 TFT display upload"
 license = "MIT"
 
 [[bin]]

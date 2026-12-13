@@ -20,7 +20,7 @@ cat > "$APP_DIR/rk-studio.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=RK Studio
-Comment=Royal Kludge RK-S98RGB Steuerung (RGB, TFT-Display, Uhrzeit)
+Comment=Royal Kludge RK S98 Steuerung (RGB, TFT-Display, Uhrzeit)
 Exec=$BIN_DIR/rk-studio
 Icon=$ICON_DIR/rk-studio.svg
 Terminal=false

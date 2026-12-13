@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=RK Studio
-Comment=Royal Kludge RK-S98RGB Steuerung (RGB, TFT-Display, Uhrzeit)
+Comment=Royal Kludge RK S98 Steuerung (RGB, TFT-Display, Uhrzeit)
 Exec=rk-studio
 Icon=rk-studio
 Terminal=false
