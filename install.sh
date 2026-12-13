@@ -13,8 +13,8 @@ if [[ ! -x "$BIN_SRC" ]]; then
 fi
 
 mkdir -p "$BIN_DIR" "$APP_DIR" "$ICON_DIR"
-cp "$BIN_SRC" "$BIN_DIR/rk-studio"
-cp "$REPO_DIR/rk-studio.svg" "$ICON_DIR/rk-studio.svg"
+install -m 755 "$BIN_SRC" "$BIN_DIR/rk-studio"
+install -m 644 "$REPO_DIR/rk-studio.svg" "$ICON_DIR/rk-studio.svg"
 
 cat > "$APP_DIR/rk-studio.desktop" <<EOF
 [Desktop Entry]

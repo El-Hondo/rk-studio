@@ -1221,39 +1221,42 @@ impl RkStudioApp {
                         Color32::from_rgb(58, 64, 80)
                     };
 
-                    let label = if is_blade {
-                        prof.name.clone()
-                    } else {
-                        prof.name.clone()
-                    };
-                    let btn = egui::Button::new(RichText::new(label).strong().color(Color32::WHITE))
+                    let btn = egui::Button::new(RichText::new(&prof.name).strong().color(Color32::WHITE))
                         .fill(fill)
                         .stroke(Stroke::new(1.0_f32, stroke_col))
                         .corner_radius(CornerRadius::same(7))
                         .min_size(Vec2::new(0.0, 30.0));
 
-                    if ui
-                        .add_enabled(!self.busy && !uploading, btn)
-                        .on_hover_text("Klicken lädt dieses Profil direkt in die Tastatur")
-                        .clicked()
-                    {
-                        load_idx = Some(idx);
-                    }
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 3.0;
+                        if ui
+                            .add_enabled(!self.busy && !uploading, btn)
+                            .on_hover_text("Klicken lädt dieses Profil direkt in die Tastatur")
+                            .clicked()
+                        {
+                            load_idx = Some(idx);
+                        }
 
-                    // Allow deleting custom profiles (keep at least 1 profile)
-                    if self.saved.saved_profiles.len() > 1 && idx >= 3 {
                         if ui
                             .add(
-                                egui::Button::new(RichText::new("X").size(11.0).color(Color32::from_rgb(220, 120, 120)))
-                                    .fill(Color32::from_rgb(32, 26, 32))
-                                    .corner_radius(CornerRadius::same(5)),
+                                egui::Button::new(
+                                    RichText::new("X")
+                                        .size(11.0)
+                                        .strong()
+                                        .color(Color32::from_rgb(235, 130, 130)),
+                                )
+                                .fill(Color32::from_rgb(42, 28, 32))
+                                .stroke(Stroke::new(1.0_f32, Color32::from_rgb(90, 48, 56)))
+                                .min_size(Vec2::new(24.0, 30.0))
+                                .corner_radius(CornerRadius::same(6)),
                             )
-                            .on_hover_text("Profil löschen")
+                            .on_hover_text(format!("Profil „{}“ löschen", prof.name))
                             .clicked()
                         {
                             delete_idx = Some(idx);
                         }
-                    }
+                    });
+                    ui.add_space(4.0);
                 }
             });
 
@@ -1284,6 +1287,9 @@ impl RkStudioApp {
             if let Some(idx) = delete_idx {
                 if idx < self.saved.saved_profiles.len() {
                     let removed = self.saved.saved_profiles.remove(idx);
+                    if self.active_profile_name.as_deref() == Some(removed.name.as_str()) {
+                        self.active_profile_name = None;
+                    }
                     self.saved.save();
                     self.set_status(StatusKind::Info, format!("Profil „{}“ gelöscht.", removed.name));
                 }
