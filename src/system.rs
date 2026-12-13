@@ -54,6 +54,33 @@ fn read_pactl_volume() -> Option<u8> {
     None
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NamedPerKeyProfile {
+    pub name: String,
+    pub colors: Vec<[u8; 3]>,
+    pub brightness: u8,
+}
+
+fn default_saved_profiles() -> Vec<NamedPerKeyProfile> {
+    vec![
+        NamedPerKeyProfile {
+            name: "Blade Runner (1982)".into(),
+            colors: crate::presets::blade_runner_1982().to_vec(),
+            brightness: 20,
+        },
+        NamedPerKeyProfile {
+            name: "Gaming (WASD + Pfeile)".into(),
+            colors: crate::presets::gaming_wasd().to_vec(),
+            brightness: 20,
+        },
+        NamedPerKeyProfile {
+            name: "Regenbogen-Verlauf".into(),
+            colors: crate::presets::static_rainbow().to_vec(),
+            brightness: 20,
+        },
+    ]
+}
+
 /// Persistent local state stored in `~/.config/rk-studio/state.json`.
 ///
 /// Necessary because the RK-S98 firmware rejects `0x8A` color-table readback (status 0x06),
@@ -62,6 +89,8 @@ fn read_pactl_volume() -> Option<u8> {
 pub struct SavedState {
     pub color_tables: [Vec<u8>; 3],
     pub per_key_rgb: Vec<[u8; 3]>,
+    #[serde(default = "default_saved_profiles")]
+    pub saved_profiles: Vec<NamedPerKeyProfile>,
     pub auto_sync_clock: bool,
     pub sync_volume_with_clock: bool,
     pub german_legends: bool,
@@ -72,7 +101,8 @@ impl Default for SavedState {
         let def = default_color_table().to_vec();
         Self {
             color_tables: [def.clone(), def.clone(), def],
-            per_key_rgb: vec![[0, 180, 255]; PER_KEY_SLOTS],
+            per_key_rgb: crate::presets::blade_runner_1982().to_vec(),
+            saved_profiles: default_saved_profiles(),
             auto_sync_clock: true,
             sync_volume_with_clock: true,
             german_legends: true,
@@ -103,6 +133,14 @@ impl SavedState {
         }
         if state.per_key_rgb.len() != PER_KEY_SLOTS {
             state.per_key_rgb.resize(PER_KEY_SLOTS, [0, 180, 255]);
+        }
+        if state.saved_profiles.is_empty() {
+            state.saved_profiles = default_saved_profiles();
+        }
+        for p in &mut state.saved_profiles {
+            if p.colors.len() != PER_KEY_SLOTS {
+                p.colors.resize(PER_KEY_SLOTS, [0, 0, 0]);
+            }
         }
         state
     }

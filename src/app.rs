@@ -307,6 +307,10 @@ pub struct RkStudioApp {
     last_volume: u8,
     last_volume_poll: Instant,
 
+    // Per-key profile library UI
+    new_profile_name: String,
+    active_profile_name: Option<String>,
+
     // Status toast
     status_text: String,
     status_kind: StatusKind,
@@ -338,6 +342,8 @@ impl RkStudioApp {
             per_key_rgb,
             brush_rgb: [0, 180, 255],
             eraser_mode: false,
+            new_profile_name: String::new(),
+            active_profile_name: None,
             media: None,
             crop: CropParams::default(),
             last_rendered_crop: None,
@@ -1205,7 +1211,130 @@ impl RkStudioApp {
         let connected = self.connected_device.is_some();
         let uploading = self.upload_cancel.is_some();
 
-        card(ui, "Einzel-Tasten-Werkzeuge (Command 0x06)", |ui| {
+        card(ui, "Gespeicherte Profile (1 Klick = direkt auf Tastatur laden)", |ui| {
+            let mut load_idx: Option<usize> = None;
+            let mut delete_idx: Option<usize> = None;
+
+            ui.horizontal_wrapped(|ui| {
+                for (idx, prof) in self.saved.saved_profiles.iter().enumerate() {
+                    let is_active = self.active_profile_name.as_deref() == Some(prof.name.as_str());
+                    let is_blade = prof.name.contains("Blade Runner");
+
+                    let fill = if is_active {
+                        Color32::from_rgb(38, 108, 225)
+                    } else if is_blade {
+                        Color32::from_rgb(138, 22, 118)
+                    } else {
+                        Color32::from_rgb(34, 38, 48)
+                    };
+                    let stroke_col = if is_active {
+                        Color32::from_rgb(115, 185, 255)
+                    } else if is_blade {
+                        Color32::from_rgb(0, 215, 255)
+                    } else {
+                        Color32::from_rgb(58, 64, 80)
+                    };
+
+                    let label = if is_blade {
+                        format!("🌆 {}", prof.name)
+                    } else {
+                        format!("▶ {}", prof.name)
+                    };
+                    let btn = egui::Button::new(RichText::new(label).strong().color(Color32::WHITE))
+                        .fill(fill)
+                        .stroke(Stroke::new(1.0_f32, stroke_col))
+                        .corner_radius(CornerRadius::same(7))
+                        .min_size(Vec2::new(0.0, 30.0));
+
+                    if ui
+                        .add_enabled(!self.busy && !uploading, btn)
+                        .on_hover_text("Klicken lädt dieses Profil direkt in die Tastatur")
+                        .clicked()
+                    {
+                        load_idx = Some(idx);
+                    }
+
+                    // Allow deleting custom profiles (keep at least 1 profile)
+                    if self.saved.saved_profiles.len() > 1 && idx >= 3 {
+                        if ui
+                            .add(
+                                egui::Button::new(RichText::new("✖").size(11.0).color(Color32::from_rgb(220, 120, 120)))
+                                    .fill(Color32::from_rgb(32, 26, 32))
+                                    .corner_radius(CornerRadius::same(5)),
+                            )
+                            .on_hover_text("Profil löschen")
+                            .clicked()
+                        {
+                            delete_idx = Some(idx);
+                        }
+                    }
+                }
+            });
+
+            if let Some(idx) = load_idx {
+                if let Some(prof) = self.saved.saved_profiles.get(idx).cloned() {
+                    let mut arr = [[0u8; 3]; PER_KEY_SLOTS];
+                    for (i, c) in prof.colors.iter().take(PER_KEY_SLOTS).enumerate() {
+                        arr[i] = *c;
+                    }
+                    self.per_key_rgb = arr;
+                    self.lighting.brightness = prof.brightness.clamp(4, 20);
+                    self.active_profile_name = Some(prof.name.clone());
+                    if connected {
+                        self.send_apply_per_key();
+                        self.set_status(
+                            StatusKind::Info,
+                            format!("Lade Profil „{}“ direkt auf die Tastatur…", prof.name),
+                        );
+                    } else {
+                        self.set_status(
+                            StatusKind::Info,
+                            format!("Profil „{}“ in Vorschau geladen (keine Tastatur verbunden).", prof.name),
+                        );
+                    }
+                }
+            }
+
+            if let Some(idx) = delete_idx {
+                if idx < self.saved.saved_profiles.len() {
+                    let removed = self.saved.saved_profiles.remove(idx);
+                    self.saved.save();
+                    self.set_status(StatusKind::Info, format!("Profil „{}“ gelöscht.", removed.name));
+                }
+            }
+
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label("Aktuelles Layout speichern als:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.new_profile_name)
+                        .hint_text("z. B. Arbeit, Nacht, Cyberpunk…")
+                        .desired_width(210.0),
+                );
+                let can_save = !self.new_profile_name.trim().is_empty();
+                if ui.add_enabled(can_save, egui::Button::new("💾 Profil speichern")).clicked() {
+                    let name = self.new_profile_name.trim().to_string();
+                    let entry = crate::system::NamedPerKeyProfile {
+                        name: name.clone(),
+                        colors: self.per_key_rgb.to_vec(),
+                        brightness: self.lighting.brightness.clamp(4, 20),
+                    };
+                    if let Some(existing) = self.saved.saved_profiles.iter_mut().find(|p| p.name == name) {
+                        *existing = entry;
+                    } else {
+                        self.saved.saved_profiles.push(entry);
+                    }
+                    self.active_profile_name = Some(name.clone());
+                    self.new_profile_name.clear();
+                    self.saved.save();
+                    self.set_status(StatusKind::Ok, format!("Profil „{name}“ gespeichert."));
+                }
+            });
+        });
+
+        ui.add_space(8.0);
+
+        card(ui, "Tasten bemalen & direkt auf Tastatur laden", |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label("Pinselfarbe:");
                 let mut col = Color32::from_rgb(self.brush_rgb[0], self.brush_rgb[1], self.brush_rgb[2]);
@@ -1235,64 +1364,35 @@ impl RkStudioApp {
                 }
                 ui.separator();
                 ui.toggle_value(&mut self.eraser_mode, "Radierer (Taste aus)");
-            });
-
-            ui.add_space(8.0);
-            ui.horizontal_wrapped(|ui| {
-                ui.label("Vorlagen:");
-                let br_btn = egui::Button::new(
-                    RichText::new("🌆 Blade Runner (1982)").strong().color(Color32::WHITE),
-                )
-                .fill(Color32::from_rgb(138, 22, 118))
-                .stroke(Stroke::new(1.0_f32, Color32::from_rgb(0, 215, 255)))
-                .corner_radius(CornerRadius::same(6));
-                if ui.add(br_btn).clicked() {
-                    self.per_key_rgb = crate::presets::blade_runner_1982();
-                    self.set_status(
-                        StatusKind::Info,
-                        "Vorlage „Blade Runner (1982)“ geladen — klicke auf Schreiben zum Übernehmen.",
-                    );
-                }
-                if ui.button("Gaming (WASD + Pfeile)").clicked() {
-                    self.per_key_rgb = crate::presets::gaming_wasd();
-                }
-                if ui.button("Regenbogen-Verlauf").clicked() {
-                    self.per_key_rgb = crate::presets::static_rainbow();
-                }
-                if ui.button("Alle mit Pinselfarbe füllen").clicked() {
+                if ui.button("Alle füllen").clicked() {
                     for slot in &mut self.per_key_rgb {
                         *slot = self.brush_rgb;
                     }
+                    self.active_profile_name = None;
                 }
                 if ui.button("Alle aus").clicked() {
                     self.per_key_rgb = [[0, 0, 0]; PER_KEY_SLOTS];
+                    self.active_profile_name = None;
                 }
             });
 
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 let btn = egui::Button::new(
-                    RichText::new(format!(
-                        "✓ Tasten-Farben in Profil {} schreiben",
-                        self.active_board + 1
-                    ))
-                    .strong()
-                    .size(13.5)
-                    .color(Color32::WHITE),
+                    RichText::new("⬆ Auf Tastatur laden")
+                        .strong()
+                        .size(14.0)
+                        .color(Color32::WHITE),
                 )
                 .fill(Color32::from_rgb(36, 118, 238))
-                .min_size(Vec2::new(260.0, 36.0))
+                .min_size(Vec2::new(220.0, 38.0))
                 .corner_radius(CornerRadius::same(8));
 
                 if ui.add_enabled(connected && !self.busy && !uploading, btn).clicked() {
                     self.send_apply_per_key();
                 }
 
-                ui.label("Profil:");
-                for slot in 0..3u8 {
-                    ui.selectable_value(&mut self.active_board, slot, format!("{}", slot + 1));
-                }
-
+                ui.add_space(8.0);
                 ui.label(
                     RichText::new(format!("Helligkeit: {}%", self.lighting.brightness.max(4) as u32 * 5))
                         .color(Color32::from_rgb(160, 170, 190)),
