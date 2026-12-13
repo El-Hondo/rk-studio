@@ -1,39 +1,41 @@
-# RK Studio — Linux-Steuerung für Royal Kludge RK S98
+# RK Studio — Linux Control App for Royal Kludge RK S98
 
-Inoffizielle, native Rust-Desktop-Anwendung (`eframe`/`egui`) ohne C-HID-Bibliotheken (reines Linux `hidraw` via `ioctl`).
-Ersetzt die Royal-Kludge-Windows-Software unter Linux für das verkabelte 520-Byte-Report-`0x09`-Protokoll.
+Unofficial, native Rust desktop application (`eframe`/`egui`) for **Royal Kludge RK S98** keyboards on Linux.
+Communicates directly via Linux `hidraw` (`ioctl`) with zero C HID library dependencies, using the wired 520-byte Feature Report `0x09` protocol.
 
-> **Hinweis:** Dies ist ein inoffizielles Open-Source-Community-Projekt ohne Verbindung zu Royal Kludge oder Sino Wealth. Nutzung auf eigene Gefahr (das Tool sendet ausschließlich normale Beleuchtungs-, Display- und Uhrzeit-Befehle und führt keine Firmware-Flashes durch).
+> **Disclaimer:** This is an unofficial open-source community project not affiliated with Royal Kludge or Sino Wealth. Use at your own risk. The tool only sends standard runtime commands (lighting, per-key colors, clock/volume, and TFT display images) and never performs firmware flashing.
+>
+> **Language note:** The GUI is currently in **German** (an English UI toggle is on the roadmap).
 
-## Funktionen
+## Features
 
-- **Beleuchtung & Modi:** Alle 18 Hardware-Modi, Helligkeit `0–20` (`0%–100%`), Tempo `1–5`, alle 8 Hardware-Paletten sowie eigene RGB-Farben (inkl. Hex-Eingabe) mit Readback-Verifikation.
-- **Einzel-Tasten-Farben & Profile:** Interaktive Tastaturansicht zum Bemalen einzelner Tasten (Command `0x06`, 378 Bytes planar RGB) mit gespeicherten 1-Klick-Profilen (inkl. **Blade Runner (1982)**, Gaming & Regenbogen) zum direkten Laden, Speichern und Löschen.
-- **TFT-Display (320 × 172):** Lädt PNG, JPG, BMP, WebP und animierte GIFs (bis 60 Frames), inkl. Drag & Drop, Ausfüllen/Einpassen, Zoom & Pan, RGB565-Vorschau, Frame-Geschwindigkeit und abbrechbarem Fortschrittsbalken (`0x0D`/`0x0C` mit ACK-Steuerung).
-- **Uhrzeit & Lautstärke:** Synchronisiert lokale Systemzeit (inkl. Datum & Wochentag) und aktuelle Linux-Lautstärke (`wpctl`/`pactl`) auf den Tastatur-Bildschirm (Command `0x0B`), manuell oder automatisch (beim Start, 1× täglich & bei Lautstärkeänderung).
+- **Lighting & Effects:** All 18 built-in hardware lighting modes, brightness (`0–20` / `0%–100%`), speed (`1–5`), all 8 hardware palette colors, and custom RGB colors (including hex input) with readback verification.
+- **Per-Key RGB & Saved Profiles:** Interactive keyboard painter (Command `0x06`, 378-byte planar RGB) with 1-click saved profiles (including **Blade Runner (1982)**, Gaming WASD, and Rainbow) that load directly onto the keyboard, plus saving and deleting custom profiles.
+- **TFT Display (320 × 172):** Upload PNG, JPG, BMP, WebP, and animated GIFs (up to 60 frames) with drag & drop, Cover/Contain framing, zoom & pan, RGB565-accurate live preview, custom frame delay, and cancellable ACK-paced transfer (`0x0D`/`0x0C`).
+- **Clock & Volume Sync:** Syncs local system date, time, weekday, and Linux desktop audio volume (`wpctl`/`pactl`) to the keyboard TFT screen (Command `0x0B`), manually or automatically (on startup, once daily, and on volume change).
 
-## Kompatibilität
+## Compatibility
 
-- **Live getestet:** **RK S98-DE** (deutsche ISO-QWERTZ-Variante, USB `258a:01bf`).
-- **Weitere RK-S98-Revisionen (alt & neu):** Das Tool prüft automatisch den USB-HID-Report-Deskriptor (`VID 0x258A`, Feature-Report `0x09` mit 519 Payload-Bytes) und erkennt daher grundsätzlich auch andere verkabelte RK-S98-Varianten (z. B. `0174`, `01AF`, `0224` usw.). Bei abweichenden Firmware-Revisionen sind Feedback und Tests jederzeit willkommen.
-- **Verbindung:** Nur **USB-Kabel** (kein 2,4-GHz-Dongle / Bluetooth).
-- **Layout & Sprache aktuell:** Visuelle Tastaturvorschau im **ISO-Layout** (Tastenbeschriftung DE/EN umschaltbar), Oberflächentexte aktuell auf Deutsch.
+- **Verified hardware:** **RK S98-DE** (German ISO-QWERTZ, USB `258a:01bf`).
+- **Other RK S98 revisions (old & new):** Devices are discovered dynamically by verifying the USB HID report descriptor (`VID 0x258A`, Feature Report `0x09` with a 519-byte payload). Other wired RK S98 revisions (such as `0174`, `01AF`, `0224`, etc.) should work as well — feedback and test reports are welcome.
+- **Connection:** **Wired USB only** (2.4 GHz wireless dongle and Bluetooth are not supported).
+- **Layout:** Visual key preview currently uses the **ISO layout** (DE/EN keycap legends toggleable).
 
-## Bauen & Installieren
+## Build & Install
 
-### Direkt starten (ohne Installation)
+### Run directly (without installing)
 ```bash
 cargo build --release
 ./target/release/rk-studio
 ```
 
-### Ins Anwendungsmenü installieren (`~/.local/bin` + Starter-Eintrag)
+### Install to application menu (`~/.local/bin` + desktop entry)
 ```bash
 ./install.sh
 ```
-Danach erscheint **RK Studio** direkt im Anwendungsmenü / Startmenü.
+**RK Studio** will appear in your desktop application launcher with its icon.
 
-## CLI-Befehle (z. B. für Autostart / Skripte)
+## CLI Usage
 
 ```bash
 rk-studio info
@@ -41,43 +43,47 @@ rk-studio modes
 rk-studio sync-clock
 rk-studio light 1 20 2 "#00B4FF"
 rk-studio preset blade-runner 1 20
-rk-studio upload ./bild.gif
+rk-studio upload ./image.gif
 ```
 
-## Dauerhafte Zugriffsrechte (udev)
+## Persistent Non-Root Access (`udev`)
 
-Damit `/dev/hidraw*` auch nach einem Neustart ohne `sudo` beschreibbar bleibt:
+To allow non-root access to `/dev/hidraw*` across reboots:
 
 ```bash
 sudo cp 99-rk-s98.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
-## Deinstallieren
+## Uninstall
 
-### Automatisch per Skript
+### Automatic script
 ```bash
 ./uninstall.sh
 ```
-Das Skript entfernt sauber:
-- das installierte Binary (`~/.local/bin/rk-studio`)
-- den Menü-Eintrag & das Icon (`~/.local/share/applications/rk-studio.desktop`, `~/.local/share/icons/hicolor/scalable/apps/rk-studio.svg`)
-- gespeicherte App-Einstellungen (`~/.config/rk-studio/`)
-- eventuell angelegte `systemd`-User-Dienste (`blade-runner-rgb.*` / `blade-runner-wake.service`)
+This cleanly removes:
+- installed binary (`~/.local/bin/rk-studio`)
+- desktop launcher & icon (`~/.local/share/applications/rk-studio.desktop`, `~/.local/share/icons/hicolor/scalable/apps/rk-studio.svg`)
+- local app settings (`~/.config/rk-studio/`)
+- optional user `systemd` units if present
 
-### Manuell (falls gewünscht)
+### Manual uninstall
 ```bash
 rm -f ~/.local/bin/rk-studio \
       ~/.local/share/applications/rk-studio.desktop \
       ~/.local/share/icons/hicolor/scalable/apps/rk-studio.svg
 rm -rf ~/.config/rk-studio
-# Falls udev-Regel installiert wurde:
+# If the udev rule was installed:
 sudo rm -f /etc/udev/rules.d/99-rk-s98.rules && sudo udevadm control --reload-rules
 ```
-Anschließend kann einfach der Projektordner selbst gelöscht werden.
+Afterward, you can simply delete the project folder.
 
-## Nächste Schritte / To-Do
+## Roadmap / Next Steps
 
-- [ ] Umschaltbares **ISO / US-ANSI**-Tastaturlayout in der Vorschau
-- [ ] **Englische Oberfläche (EN/DE)** umschaltbar
-- [ ] Weitere Community-Tests auf neueren/älteren RK-S98-Revisionen (z. B. `0174`, `01AF`, `0224`)
+- [ ] Switchable **ISO / US-ANSI** keyboard layout in the visual preview
+- [ ] **English / German (EN/DE)** UI language switch
+- [ ] Community testing across additional RK S98 hardware/firmware revisions (e.g. `0174`, `01AF`, `0224`)
+
+## License
+
+MIT — see [LICENSE](LICENSE).
