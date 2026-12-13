@@ -573,11 +573,9 @@ impl KeyboardController {
             }
         }
 
-        if new_profile != orig_profile || write_colors {
-            let pkt = build_packet(CMD_WRITE_PROFILE, 0, board, PROFILE_LEN as u16, &new_profile);
-            self.transport.send_feature(&pkt)?;
-            thread::sleep(Duration::from_millis(140));
-        }
+        let pkt = build_packet(CMD_WRITE_PROFILE, 0, board, PROFILE_LEN as u16, &new_profile);
+        self.transport.send_feature(&pkt)?;
+        thread::sleep(Duration::from_millis(140));
 
         let verified = self.read_profile(board)?;
         if verified != new_profile {

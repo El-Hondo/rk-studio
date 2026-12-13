@@ -952,31 +952,8 @@ impl RkStudioApp {
         let uploading = self.upload_cancel.is_some();
 
         ui.columns(2, |cols| {
-            // Left column: Profile + Effect grid
-            card(&mut cols[0], "Lichtmodus & Profil", |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("Hardware-Profil:").color(Color32::from_rgb(175, 184, 200)));
-                    for slot in 0..3u8 {
-                        let selected = self.active_board == slot;
-                        if ui
-                            .selectable_label(selected, format!("Profil {}", slot + 1))
-                            .clicked()
-                            && !selected
-                        {
-                            self.active_board = slot;
-                            if connected && !uploading {
-                                self.busy = true;
-                                let cached = self.saved.color_table_for(slot);
-                                let _ = self.cmd_tx.send(WorkerCmd::ReadProfile {
-                                    board: slot,
-                                    cached_colors: cached,
-                                });
-                            }
-                        }
-                    }
-                });
-                ui.add_space(8.0);
-
+            // Left column: Effect grid
+            card(&mut cols[0], "Lichtmodus", |ui| {
                 egui::Grid::new("effects_grid")
                     .num_columns(3)
                     .spacing([6.0, 6.0])
@@ -1133,6 +1110,9 @@ impl RkStudioApp {
                             if resp.on_hover_text(sw.name_de).clicked() {
                                 self.lighting.use_custom_rgb = false;
                                 self.lighting.palette_index = sw.index;
+                                if self.lighting.brightness == 0 {
+                                    self.lighting.brightness = 20;
+                                }
                             }
                         }
                     });
@@ -1148,6 +1128,9 @@ impl RkStudioApp {
                         if ui.color_edit_button_srgba(&mut col).changed() {
                             self.lighting.custom_rgb = [col.r(), col.g(), col.b()];
                             self.lighting.use_custom_rgb = true;
+                            if self.lighting.brightness == 0 {
+                                self.lighting.brightness = 20;
+                            }
                             self.hex_input = format!("#{:02X}{:02X}{:02X}", col.r(), col.g(), col.b());
                         }
                         let resp = ui.add(
@@ -1159,6 +1142,9 @@ impl RkStudioApp {
                             if let Some(rgb) = parse_hex_color(&self.hex_input) {
                                 self.lighting.custom_rgb = rgb;
                                 self.lighting.use_custom_rgb = true;
+                                if self.lighting.brightness == 0 {
+                                    self.lighting.brightness = 20;
+                                }
                             }
                         }
                     });
@@ -1167,7 +1153,7 @@ impl RkStudioApp {
                 ui.add_space(14.0);
                 ui.horizontal(|ui| {
                     let apply_btn = egui::Button::new(
-                        RichText::new("✓ Auf Tastatur anwenden").strong().size(13.5).color(Color32::WHITE),
+                        RichText::new("Auf Tastatur anwenden").strong().size(13.5).color(Color32::WHITE),
                     )
                     .fill(Color32::from_rgb(36, 118, 238))
                     .min_size(Vec2::new(190.0, 36.0))
@@ -1236,9 +1222,9 @@ impl RkStudioApp {
                     };
 
                     let label = if is_blade {
-                        format!("🌆 {}", prof.name)
+                        prof.name.clone()
                     } else {
-                        format!("▶ {}", prof.name)
+                        prof.name.clone()
                     };
                     let btn = egui::Button::new(RichText::new(label).strong().color(Color32::WHITE))
                         .fill(fill)
@@ -1258,7 +1244,7 @@ impl RkStudioApp {
                     if self.saved.saved_profiles.len() > 1 && idx >= 3 {
                         if ui
                             .add(
-                                egui::Button::new(RichText::new("✖").size(11.0).color(Color32::from_rgb(220, 120, 120)))
+                                egui::Button::new(RichText::new("X").size(11.0).color(Color32::from_rgb(220, 120, 120)))
                                     .fill(Color32::from_rgb(32, 26, 32))
                                     .corner_radius(CornerRadius::same(5)),
                             )
@@ -1312,7 +1298,7 @@ impl RkStudioApp {
                         .desired_width(210.0),
                 );
                 let can_save = !self.new_profile_name.trim().is_empty();
-                if ui.add_enabled(can_save, egui::Button::new("💾 Profil speichern")).clicked() {
+                if ui.add_enabled(can_save, egui::Button::new("Profil speichern")).clicked() {
                     let name = self.new_profile_name.trim().to_string();
                     let entry = crate::system::NamedPerKeyProfile {
                         name: name.clone(),
@@ -1379,7 +1365,7 @@ impl RkStudioApp {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 let btn = egui::Button::new(
-                    RichText::new("⬆ Auf Tastatur laden")
+                    RichText::new("Auf Tastatur laden")
                         .strong()
                         .size(14.0)
                         .color(Color32::WHITE),
@@ -1497,7 +1483,7 @@ impl RkStudioApp {
                         let max_idx = media.source_frames.len().saturating_sub(1);
                         ui.horizontal(|ui| {
                             if ui
-                                .button(if self.preview_playing { "⏸ Pause" } else { "▶ Play" })
+                                .button(if self.preview_playing { "Pause" } else { "Play" })
                                 .clicked()
                             {
                                 self.preview_playing = !self.preview_playing;
@@ -1517,7 +1503,7 @@ impl RkStudioApp {
                     if ui
                         .add_enabled(
                             !uploading,
-                            egui::Button::new(RichText::new("📂 Bild / GIF wählen…").strong())
+                            egui::Button::new(RichText::new("Bild / GIF wählen…").strong())
                                 .min_size(Vec2::new(170.0, 34.0))
                                 .corner_radius(CornerRadius::same(7)),
                         )
@@ -1603,7 +1589,7 @@ impl RkStudioApp {
                     ui.add_space(8.0);
                     if ui
                         .add(
-                            egui::Button::new(RichText::new("✖ Upload abbrechen").color(Color32::WHITE))
+                            egui::Button::new(RichText::new("Upload abbrechen").color(Color32::WHITE))
                                 .fill(Color32::from_rgb(195, 55, 65))
                                 .min_size(Vec2::new(160.0, 34.0))
                                 .corner_radius(CornerRadius::same(7)),
@@ -1630,7 +1616,7 @@ impl RkStudioApp {
                     }
 
                     let upload_btn = egui::Button::new(
-                        RichText::new("⬆ Auf Tastatur-Display übertragen")
+                        RichText::new("Auf Tastatur-Display übertragen")
                             .strong()
                             .size(13.5)
                             .color(Color32::WHITE),
@@ -1689,7 +1675,7 @@ impl RkStudioApp {
                     ui.add_space(12.0);
 
                     let sync_btn = egui::Button::new(
-                        RichText::new("🕒 Uhr & Lautstärke jetzt synchronisieren")
+                        RichText::new("Uhr & Lautstärke jetzt synchronisieren")
                             .strong()
                             .size(13.5)
                             .color(Color32::WHITE),
@@ -1896,7 +1882,7 @@ impl eframe::App for RkStudioApp {
                         if ui
                             .add_enabled(
                                 self.upload_cancel.is_none(),
-                                egui::Button::new("🔄 Neu verbinden")
+                                egui::Button::new("Neu verbinden")
                                     .corner_radius(CornerRadius::same(6)),
                             )
                             .clicked()
@@ -1906,7 +1892,7 @@ impl eframe::App for RkStudioApp {
                         if ui
                             .add_enabled(
                                 self.connected_device.is_some() && self.upload_cancel.is_none(),
-                                egui::Button::new("🕒 Uhr Sync")
+                                egui::Button::new("Uhr Sync")
                                     .corner_radius(CornerRadius::same(6)),
                             )
                             .clicked()
@@ -1919,10 +1905,10 @@ impl eframe::App for RkStudioApp {
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     for (tab, label) in [
-                        (Tab::Lighting, "✨ Beleuchtung & Modi"),
-                        (Tab::PerKey, "🎨 Tasten-Farben"),
-                        (Tab::Display, "🖼 TFT-Display (320×172)"),
-                        (Tab::ClockDevice, "🕒 Uhr & Gerät"),
+                        (Tab::Lighting, "Beleuchtung & Modi"),
+                        (Tab::PerKey, "Tasten-Farben"),
+                        (Tab::Display, "TFT-Display (320×172)"),
+                        (Tab::ClockDevice, "Uhr & Gerät"),
                     ] {
                         let active = self.tab == tab;
                         let btn = egui::Button::new(
