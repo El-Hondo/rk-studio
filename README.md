@@ -5,6 +5,8 @@ Communicates directly via Linux `hidraw` (`ioctl`) with zero C HID library depen
 
 > **Disclaimer:** This is an unofficial open-source community project not affiliated with Royal Kludge or Sino Wealth. Use at your own risk. The tool only sends standard runtime commands (lighting, per-key colors, clock/volume, and TFT display images) and never performs firmware flashing.
 >
+> **AI transparency:** This application was developed with the assistance of AI (Google Antigravity / Gemini) and verified directly against real `258a:01bf` hardware. All source code is open for review.
+>
 > **Language note:** The GUI is currently in **German** (an English UI toggle is on the roadmap).
 
 ## Features
