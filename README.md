@@ -50,8 +50,8 @@ A native, 100% pure-Rust Linux desktop application (`eframe`/`egui`) and CLI for
 ### 1. Build and run directly
 
 ```bash
-git clone https://github.com/El-Hondo/RKS98RGB.git
-cd RKS98RGB
+git clone https://github.com/El-Hondo/rk-studio.git
+cd rk-studio
 cargo build --release
 ./target/release/rk-studio
 ```
@@ -116,7 +116,7 @@ Afterward, you can simply delete the repository directory.
 ## Project Structure
 
 ```text
-RKS98RGB/
+rk-studio/
 ├── Cargo.toml / Cargo.lock   # Rust package manifest & locked dependencies
 ├── src/
 │   ├── main.rs               # Entry point (native GUI by default + CLI subcommands)
